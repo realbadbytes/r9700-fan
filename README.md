@@ -22,6 +22,42 @@ an internal kernel API that AMD has not exposed to userspace. So the
 module does the table transfer itself and reads the table back to verify
 each write.
 
+## The SMU overdrive table
+
+The fan curve lives in SMU table 11 (`SMU_TABLE_OVERDRIVE`): a 156-byte
+`OverDriveTable_t` that the module transfers whole through
+`smu_cmn_update_table` (driver→SMU to write, SMU→driver to read back).
+The layout is the SMU 14.0 driver interface from the kernel source
+(`pmfw_if/smu14_driver_if_v14_0.h`); every offset in the module was
+checked against it:
+
+| offset | field | type | use |
+|--------|-------|------|-----|
+| 0 | `FeatureCtrlMask` | u32 | bit 4 `FAN_CURVE` set, bit 5 `FAN_LEGACY` cleared; other bits (VF curve 0, PPT 3, clocks 8-10, …) preserved |
+| 40 | `FanLinearPwmPoints[6]` | 6 × u8 | PWM % at the six breakpoints, 0-100 |
+| 46 | `FanLinearTempPoints[6]` | 6 × u8 | breakpoint temperatures in °C |
+| 52 | `FanMinimumPwm` | u16 | PWM floor; untouched |
+| 54 | `AcousticTargetRpmThreshold` | u16 | acoustic mode; untouched |
+| 56 | `AcousticLimitRpmThreshold` | u16 | acoustic mode; untouched |
+| 58 | `FanTargetTemperature` | u16 | auto-mode target, 40-105 °C |
+| 60 | `FanZeroRpmEnable` | u8 | zero-RPM mode; untouched |
+| 61 | `FanZeroRpmStopTemp` | u8 | zero-RPM mode; untouched |
+| 62 | `FanMode` | u8 | 0 = auto, 1 = manual linear (the curve) |
+
+Offsets 4-39 hold voltage, clock, and power fields; the module reads the
+whole table, patches the fan fields, and writes it back.
+
+Behavior learned the hard way:
+
+- The firmware takes one temperature grid: 40/55/65/75/85/100 °C. The
+  module hardcodes it and the applier verifies it in the readback.
+- The SMU can ack the upload with `-EIO` while still committing the
+  table (seen under active power management). The module re-reads the
+  table after every write and trusts the readback over the ack.
+- `FanMode` matters as much as the curve: in mode 0 the SMU ignores the
+  six points and runs auto mode against `FanTargetTemperature`.
+- It is the same table Windows Adrenalin programs for its fan curves.
+
 ## Build and install
 
 Build requires `build-essential` and `linux-headers-$(uname -r)`.
