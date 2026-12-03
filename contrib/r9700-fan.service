@@ -1,0 +1,18 @@
+[Unit]
+Description=R9700 GPU0 custom fan profile (boot-time apply)
+After=multi-user.target
+# amdgpu is in-tree and bound by the time multi-user.target settles on
+# this box; the applier script still polls for the driver and the hwmon
+# fan sensor for up to 10 minutes before giving up.
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/r9700-fan-apply
+# If the module was not rebuilt for a kernel update, the script dies on
+# the vermagic check and the unit goes failed — loud, not silent.
+# A failed unit here must NOT block boot:
+FailureAction=none
+
+[Install]
+WantedBy=multi-user.target

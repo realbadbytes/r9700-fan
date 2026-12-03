@@ -1,0 +1,13 @@
+# build artifacts
+module/fan-only/*.o
+module/fan-only/.*.o
+module/fan-only/.*.cmd
+module/fan-only/*.ko
+module/fan-only/*.mod
+module/fan-only/*.mod.c
+module/fan-only/Module.symvers
+module/fan-only/modules.order
+
+# working source snapshots
+module/fan-only/*.previous
+module/fan-only/*.before-*
