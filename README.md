@@ -33,8 +33,8 @@ cd module/fan-only
 make -C /lib/modules/$(uname -r)/build M=$PWD modules
 sudo install -d /usr/local/lib/r9700-fan
 sudo install -m 755 r9700_fan.ko /usr/local/lib/r9700-fan/
-sudo install -m 755 ../contrib/r9700-fan-apply.sh /usr/local/sbin/
-sudo install -m 644 ../contrib/r9700-fan.service /etc/systemd/system/
+sudo install -m 755 ../../contrib/r9700-fan-apply.sh /usr/local/sbin/
+sudo install -m 644 ../../contrib/r9700-fan.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable r9700-fan
 ```
 
